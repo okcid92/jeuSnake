@@ -2,189 +2,898 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Snake Mega Ultimate - Version Web</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Snake Mobile Pro</title>
     <style>
-        body {
+        * {
             margin: 0;
-            padding: 20px;
-            background: #000;
-            color: white;
-            font-family: Arial, sans-serif;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 10px;
+            overflow: hidden;
+        }
+        
+        .game-wrapper {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
         }
         
         canvas {
-            border: 2px solid #fff;
-            background: #000;
+            display: block;
+            width: 100%;
+            height: auto;
+            touch-action: none;
+        }
+        
+        .power-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 8px;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+        
+        .power-badge {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            opacity: 0.5;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .power-badge.active {
+            opacity: 1;
+            animation: powerPulse 1s infinite;
+        }
+        
+        .power-badge.ghost.active {
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+        
+        .power-badge.invincible.active {
+            border-color: #ffff00;
+            box-shadow: 0 0 20px rgba(255, 255, 0, 0.5);
+        }
+        
+        .power-badge.teleport {
+            opacity: 1;
+            border-color: #ff69b4;
+        }
+        
+        @keyframes powerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
         }
         
         .controls {
-            margin: 20px 0;
-            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
         }
         
-        .score {
-            font-size: 24px;
-            margin: 10px 0;
+        .action-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
         }
         
-        .instructions {
-            max-width: 600px;
-            text-align: center;
-            margin: 20px 0;
-        }
-        
-        button {
-            background: #4CAF50;
+        .btn {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
             color: white;
-            border: none;
-            padding: 10px 20px;
-            margin: 5px;
-            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 12px 20px;
             font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            touch-action: manipulation;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
         }
         
-        button:hover {
-            background: #45a049;
+        .btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        .dpad-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .dpad {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        .dpad-btn {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.1s;
+            touch-action: manipulation;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .dpad-btn:active {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.3));
+            transform: scale(0.92);
+        }
+        
+        .dpad-up { grid-column: 2; grid-row: 1; }
+        .dpad-left { grid-column: 1; grid-row: 2; }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+        .dpad-down { grid-column: 2; grid-row: 3; }
+        
+        .sprint-btn {
+            grid-column: 2;
+            grid-row: 2;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a6f);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .sprint-btn.active {
+            background: linear-gradient(145deg, #ff3333, #ff0000);
+            animation: sprintPulse 0.3s infinite;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
+        }
+        
+        @keyframes sprintPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        
+        .swipe-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        
+        .legend {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 15px;
+            color: white;
+            font-size: 12px;
+            line-height: 1.8;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .legend-title {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .fruit-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+        
+        @media (max-width: 480px) {
+            .dpad {
+                width: 170px;
+                height: 170px;
+            }
+            
+            .dpad-btn {
+                font-size: 24px;
+            }
+            
+            .sprint-btn {
+                font-size: 13px;
+            }
+            
+            .stat-value {
+                font-size: 20px;
+            }
+            
+            .btn {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+        }
+        
+        .pause-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 10;
+        }
+        
+        .pause-overlay.active {
+            display: flex;
+        }
+        
+        .pause-text {
+            color: white;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        
+        .help-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .help-modal.active {
+            display: flex;
+        }
+        
+        .help-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 25px;
+            padding: 25px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        .help-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .help-title {
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .close-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .close-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .help-section {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            color: white;
+        }
+        
+        .help-section h3 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .fruit-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .fruit-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 12px;
+        }
+        
+        .fruit-visual {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            flex-shrink: 0;
+            box-shadow: 0 0 15px currentColor;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .fruit-info {
+            flex: 1;
+        }
+        
+        .fruit-name {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        
+        .fruit-desc {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        .controls-help {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        .control-icon {
+            font-size: 24px;
+            width: 35px;
+            text-align: center;
+        }
+        
+        .tips-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .tip-item {
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
         }
     </style>
 </head>
 <body>
-    <h1>🐍 Snake Mega Ultimate Edition</h1>
-    
-    <div class="score">
-        <span id="score">Score: 0</span>
-        <span id="level" style="margin-left: 20px;">Niveau: 1</span>
-    </div>
-    
-    <canvas id="gameCanvas" width="800" height="600"></canvas>
-    
-    <div class="controls">
-        <button onclick="startGame()">Nouvelle Partie</button>
-        <button onclick="togglePause()">Pause</button>
-        <button onclick="toggleNightMode()">Mode Nuit</button>
-    </div>
-    
-    <div class="instructions">
-        <h3>🎮 Contrôles :</h3>
-        <p><strong>Flèches directionnelles</strong> : Déplacer le snake</p>
-        <p><strong>Espace</strong> : Sprint (vitesse x2)</p>
-        <p><strong>T</strong> : Téléportation (si disponible)</p>
+    <div class="game-wrapper">
+        <div class="header">
+            <div class="stat">
+                <div class="stat-label">SCORE</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">NIVEAU</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">MEILLEUR</div>
+                <div class="stat-value" id="highScore">0</div>
+            </div>
+        </div>
         
-        <h3>🍎 Power-ups :</h3>
-        <p>🔴 Rouge: +1 pt | 🔵 Bleu: +5 pts | 🟡 Or: Ralentit | 🟣 Violet: Réduit</p>
-        <p>🔵 Cyan: Fantôme | 🟠 Orange: Vitesse | 🩷 Rose: Téléportation | 🟡 Jaune: Invincible</p>
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="480" height="480"></canvas>
+            <div class="swipe-area" id="swipeArea"></div>
+            <div class="power-status">
+                <div class="power-badge ghost" id="ghostBadge">👻 Fantôme</div>
+                <div class="power-badge invincible" id="invincibleBadge">⭐ Invincible</div>
+                <div class="power-badge teleport" id="teleportBadge">🌀 x0</div>
+            </div>
+            <div class="pause-overlay" id="pauseOverlay">
+                <div class="pause-text">⏸️ PAUSE</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="action-row">
+                <button class="btn" id="playBtn">🎮 Jouer</button>
+                <button class="btn" id="pauseBtn">⏸️ Pause</button>
+                <button class="btn" id="helpBtn">❓ Aide</button>
+                <button class="btn" id="teleportBtn" disabled>🌀</button>
+            </div>
+            
+            <div class="dpad-container">
+                <div class="dpad">
+                    <div class="dpad-btn dpad-up" id="upBtn">⬆️</div>
+                    <div class="dpad-btn dpad-left" id="leftBtn">⬅️</div>
+                    <button class="dpad-btn sprint-btn" id="sprintBtn">🚀<br>SPRINT</button>
+                    <div class="dpad-btn dpad-right" id="rightBtn">➡️</div>
+                    <div class="dpad-btn dpad-down" id="downBtn">⬇️</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-title">🎮 FRUITS & POUVOIRS</div>
+            <div class="legend-grid">
+                <div class="legend-item">
+                    <div class="fruit-icon" style="background: #ff0000"></div>
+                    <span>Rouge +1</span>
+                </div>
+                <div class="legend-item">
+                    <div class="fruit-icon" style="background: #0066ff"></div>
+                    <span>Bleu +5</span>
+                </div>
+                <div class="legend-item">
+                    <div class="fruit-icon" style="background: #800080"></div>
+                    <span>Violet Réduit</span>
+                </div>
+                <div class="legend-item">
+                    <div class="fruit-icon" style="background: #00ffff"></div>
+                    <span>Cyan Fantôme</span>
+                </div>
+                <div class="legend-item">
+                    <div class="fruit-icon" style="background: #ff69b4"></div>
+                    <span>Rose Téléport</span>
+                </div>
+                <div class="legend-item">
+                    <div class="fruit-icon" style="background: #ffff00"></div>
+                    <span>Jaune Invincible</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <div class="help-header">
+                <div class="help-title">📖 Guide du Jeu</div>
+                <button class="close-btn" id="closeHelp">✕</button>
+            </div>
+            
+            <div class="help-section">
+                <h3>🎯 Objectif</h3>
+                <div class="controls-help">
+                    <p>Mangez des fruits pour grandir et marquer des points. Évitez de vous mordre et de toucher les bords !</p>
+                </div>
+            </div>
+            
+            <div class="help-section">
+                <h3>🕹️ Contrôles</h3>
+                <div class="controls-help">
+                    <div class="control-item">
+                        <div class="control-icon">⬆️⬇️⬅️➡️</div>
+                        <div>Utilisez les flèches ou glissez sur l'écran pour diriger le serpent</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="control-icon">🚀</div>
+                        <div>Maintenez SPRINT pour aller plus vite</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="control-icon">🌀</div>
+                        <div>Téléportation à une position aléatoire (consomme une charge)</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="help-section">
+                <h3>🍎 Fruits & Effets</h3>
+                <div class="fruit-list">
+                    <div class="fruit-item">
+                        <div class="fruit-visual" style="background: #ff0000; color: #ff0000;">⬛</div>
+                        <div class="fruit-info">
+                            <div class="fruit-name">🔴 Fruit Rouge</div>
+                            <div class="fruit-desc">+1 point - Fruit standard</div>
+                        </div>
+                    </div>
+                    
+                    <div class="fruit-item">
+                        <div class="fruit-visual" style="background: #0066ff; color: #0066ff;">⬛</div>
+                        <div class="fruit-info">
+                            <div class="fruit-name">🔵 Fruit Bleu</div>
+                            <div class="fruit-desc">+5 points - Bonus de score !</div>
+                        </div>
+                    </div>
+                    
+                    <div class="fruit-item">
+                        <div class="fruit-visual" style="background: #800080; color: #800080;">⬛</div>
+                        <div class="fruit-info">
+                            <div class="fruit-name">🟣 Fruit Violet</div>
+                            <div class="fruit-desc">+3 points - Réduit la taille du serpent de 4 segments</div>
+                        </div>
+                    </div>
+                    
+                    <div class="fruit-item">
+                        <div class="fruit-visual" style="background: #00ffff; color: #00ffff;">⬛</div>
+                        <div class="fruit-info">
+                            <div class="fruit-name">🔵 Fruit Cyan</div>
+                            <div class="fruit-desc">+4 points - Mode Fantôme : traversez votre propre corps !</div>
+                        </div>
+                    </div>
+                    
+                    <div class="fruit-item">
+                        <div class="fruit-visual" style="background: #ff69b4; color: #ff69b4;">⬛</div>
+                        <div class="fruit-info">
+                            <div class="fruit-name">🩷 Fruit Rose</div>
+                            <div class="fruit-desc">+6 points - Gagnez 2 charges de téléportation</div>
+                        </div>
+                    </div>
+                    
+                    <div class="fruit-item">
+                        <div class="fruit-visual" style="background: #ffff00; color: #ffff00;">⬛</div>
+                        <div class="fruit-info">
+                            <div class="fruit-name">🟡 Fruit Jaune</div>
+                            <div class="fruit-desc">+8 points - Invincible : traversez les bords et votre corps !</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="help-section">
+                <h3>💡 Astuces</h3>
+                <div class="tips-list">
+                    <div class="tip-item">
+                        <span>🎯</span>
+                        <span>Priorisez les fruits bleus et jaunes pour maximiser votre score</span>
+                    </div>
+                    <div class="tip-item">
+                        <span>🐌</span>
+                        <span>Le fruit violet est utile quand vous êtes trop long</span>
+                    </div>
+                    <div class="tip-item">
+                        <span>👻</span>
+                        <span>Utilisez le mode fantôme pour sortir de situations difficiles</span>
+                    </div>
+                    <div class="tip-item">
+                        <span>🌀</span>
+                        <span>Gardez vos téléportations pour les urgences</span>
+                    </div>
+                    <div class="tip-item">
+                        <span>🚀</span>
+                        <span>Le sprint vous fait aller 2x plus vite mais c'est plus risqué</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const swipeArea = document.getElementById('swipeArea');
         
         const CELL_SIZE = 20;
         const GRID_WIDTH = canvas.width / CELL_SIZE;
         const GRID_HEIGHT = canvas.height / CELL_SIZE;
         
         let game = {
-            snake: [{x: Math.floor(GRID_WIDTH/2), y: Math.floor(GRID_HEIGHT/2)}],
+            snake: [{x: 12, y: 12}],
             direction: {x: 1, y: 0},
+            nextDirection: {x: 1, y: 0},
             food: [],
             score: 0,
             level: 1,
-            gameRunning: false,
+            highScore: parseInt(localStorage.getItem('snakeHighScore') || '0'),
+            running: false,
             paused: false,
-            nightMode: false,
             sprinting: false,
             ghostTimer: 0,
             invincibleTimer: 0,
             teleportCharges: 0,
-            particles: []
+            particles: [],
+            lastUpdate: Date.now()
         };
         
-        const FRUIT_TYPES = {
-            NORMAL: {color: '#ff0000', points: 1},
-            BONUS: {color: '#0066ff', points: 5},
-            SLOW: {color: '#ffd700', points: 2},
-            SHRINK: {color: '#800080', points: 3},
-            GHOST: {color: '#00ffff', points: 4},
-            SPEED: {color: '#ff6500', points: 3},
-            TELEPORT: {color: '#ff69b4', points: 6},
-            INVINCIBLE: {color: '#ffff00', points: 8}
+        const FRUITS = {
+            NORMAL: {color: '#ff0000', points: 1, prob: 0.40},
+            BONUS: {color: '#0066ff', points: 5, prob: 0.15},
+            SHRINK: {color: '#800080', points: 3, prob: 0.15},
+            GHOST: {color: '#00ffff', points: 4, prob: 0.12},
+            TELEPORT: {color: '#ff69b4', points: 6, prob: 0.10},
+            INVINCIBLE: {color: '#ffff00', points: 8, prob: 0.08}
         };
+        
+        // Gestion des swipes
+        let touchStart = null;
+        swipeArea.addEventListener('touchstart', (e) => {
+            touchStart = {x: e.touches[0].clientX, y: e.touches[0].clientY};
+        });
+        
+        swipeArea.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        });
+        
+        swipeArea.addEventListener('touchend', (e) => {
+            if (!touchStart) return;
+            
+            const touchEnd = {x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY};
+            const dx = touchEnd.x - touchStart.x;
+            const dy = touchEnd.y - touchStart.y;
+            
+            if (Math.abs(dx) > Math.abs(dy)) {
+                if (dx > 30 && game.direction.x !== -1) game.nextDirection = {x: 1, y: 0};
+                else if (dx < -30 && game.direction.x !== 1) game.nextDirection = {x: -1, y: 0};
+            } else {
+                if (dy > 30 && game.direction.y !== -1) game.nextDirection = {x: 0, y: 1};
+                else if (dy < -30 && game.direction.y !== 1) game.nextDirection = {x: 0, y: -1};
+            }
+            
+            touchStart = null;
+        });
+        
+        // Boutons directionnels
+        document.getElementById('upBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (game.direction.y !== 1) game.nextDirection = {x: 0, y: -1};
+        });
+        
+        document.getElementById('downBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (game.direction.y !== -1) game.nextDirection = {x: 0, y: 1};
+        });
+        
+        document.getElementById('leftBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (game.direction.x !== 1) game.nextDirection = {x: -1, y: 0};
+        });
+        
+        document.getElementById('rightBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (game.direction.x !== -1) game.nextDirection = {x: 1, y: 0};
+        });
+        
+        // Sprint
+        const sprintBtn = document.getElementById('sprintBtn');
+        sprintBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            game.sprinting = true;
+            sprintBtn.classList.add('active');
+        });
+        
+        sprintBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            game.sprinting = false;
+            sprintBtn.classList.remove('active');
+        });
+        
+        // Boutons d'action
+        document.getElementById('playBtn').addEventListener('click', startGame);
+        document.getElementById('pauseBtn').addEventListener('click', togglePause);
+        document.getElementById('teleportBtn').addEventListener('click', useTeleport);
+        document.getElementById('helpBtn').addEventListener('click', showHelp);
+        document.getElementById('closeHelp').addEventListener('click', hideHelp);
+        
+        // Fermer l'aide en cliquant en dehors
+        document.getElementById('helpModal').addEventListener('click', (e) => {
+            if (e.target.id === 'helpModal') {
+                hideHelp();
+            }
+        });
+        
+        function showHelp() {
+            document.getElementById('helpModal').classList.add('active');
+        }
+        
+        function hideHelp() {
+            document.getElementById('helpModal').classList.remove('active');
+        }
         
         function startGame() {
-            game.snake = [{x: Math.floor(GRID_WIDTH/2), y: Math.floor(GRID_HEIGHT/2)}];
+            game.snake = [{x: 12, y: 12}];
             game.direction = {x: 1, y: 0};
+            game.nextDirection = {x: 1, y: 0};
             game.food = [];
             game.score = 0;
             game.level = 1;
-            game.gameRunning = true;
+            game.running = true;
             game.paused = false;
+            game.sprinting = false;
             game.ghostTimer = 0;
             game.invincibleTimer = 0;
             game.teleportCharges = 0;
             game.particles = [];
+            game.lastUpdate = Date.now();
+            
+            sprintBtn.classList.remove('active');
+            document.getElementById('pauseOverlay').classList.remove('active');
             
             spawnFood();
+            updateUI();
             gameLoop();
         }
         
         function spawnFood() {
-            while (game.food.length < 5) {
-                let pos = {
-                    x: Math.floor(Math.random() * GRID_WIDTH),
-                    y: Math.floor(Math.random() * GRID_HEIGHT)
-                };
-                
-                // Vérifier que la position est libre
-                let occupied = game.snake.some(segment => segment.x === pos.x && segment.y === pos.y) ||
-                              game.food.some(food => food.x === pos.x && food.y === pos.y);
-                
-                if (!occupied) {
-                    let rand = Math.random();
-                    let type = 'NORMAL';
-                    
-                    if (rand < 0.4) type = 'NORMAL';
-                    else if (rand < 0.55) type = 'BONUS';
-                    else if (rand < 0.68) type = 'SLOW';
-                    else if (rand < 0.78) type = 'SHRINK';
-                    else if (rand < 0.86) type = 'GHOST';
-                    else if (rand < 0.92) type = 'SPEED';
-                    else if (rand < 0.97) type = 'TELEPORT';
-                    else type = 'INVINCIBLE';
-                    
-                    game.food.push({...pos, type: type});
+            const occupied = new Set(game.snake.map(s => `${s.x},${s.y}`).concat(game.food.map(f => `${f.x},${f.y}`)));
+            const free = [];
+            
+            for (let x = 0; x < GRID_WIDTH; x++) {
+                for (let y = 0; y < GRID_HEIGHT; y++) {
+                    if (!occupied.has(`${x},${y}`)) free.push({x, y});
                 }
+            }
+            
+            while (game.food.length < 8 && free.length > 0) {
+                const idx = Math.floor(Math.random() * free.length);
+                const pos = free.splice(idx, 1)[0];
+                
+                let rand = Math.random();
+                let type = 'NORMAL';
+                let cumProb = 0;
+                
+                for (let [key, val] of Object.entries(FRUITS)) {
+                    cumProb += val.prob;
+                    if (rand < cumProb) {
+                        type = key;
+                        break;
+                    }
+                }
+                
+                game.food.push({...pos, type});
             }
         }
         
         function moveSnake() {
-            if (game.paused || !game.gameRunning) return;
+            game.direction = {...game.nextDirection};
             
             let head = {
                 x: game.snake[0].x + game.direction.x,
                 y: game.snake[0].y + game.direction.y
             };
             
-            // Collision avec les bords
-            if (game.invincibleTimer <= 0) {
-                if (head.x < 0 || head.x >= GRID_WIDTH || head.y < 0 || head.y >= GRID_HEIGHT) {
-                    gameOver();
-                    return;
-                }
-            } else {
-                // Téléportation si invincible
+            if (game.invincibleTimer > 0) {
                 if (head.x < 0) head.x = GRID_WIDTH - 1;
                 if (head.x >= GRID_WIDTH) head.x = 0;
                 if (head.y < 0) head.y = GRID_HEIGHT - 1;
                 if (head.y >= GRID_HEIGHT) head.y = 0;
+            } else {
+                if (head.x < 0 || head.x >= GRID_WIDTH || head.y < 0 || head.y >= GRID_HEIGHT) {
+                    gameOver();
+                    return;
+                }
             }
             
-            // Collision avec soi-même
             if (game.ghostTimer <= 0 && game.invincibleTimer <= 0) {
-                if (game.snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+                if (game.snake.some(s => s.x === head.x && s.y === head.y)) {
                     gameOver();
                     return;
                 }
@@ -192,221 +901,239 @@
             
             game.snake.unshift(head);
             
-            // Vérifier si on mange de la nourriture
-            let foodIndex = game.food.findIndex(food => food.x === head.x && food.y === head.y);
-            if (foodIndex !== -1) {
-                let food = game.food[foodIndex];
-                game.food.splice(foodIndex, 1);
+            const foodIdx = game.food.findIndex(f => f.x === head.x && f.y === head.y);
+            if (foodIdx !== -1) {
+                const food = game.food[foodIdx];
+                game.food.splice(foodIdx, 1);
                 
-                // Ajouter des particules
-                for (let i = 0; i < 10; i++) {
+                for (let i = 0; i < 12; i++) {
                     game.particles.push({
-                        x: head.x * CELL_SIZE + CELL_SIZE/2,
-                        y: head.y * CELL_SIZE + CELL_SIZE/2,
-                        vx: (Math.random() - 0.5) * 4,
-                        vy: (Math.random() - 0.5) * 4,
-                        life: 30,
-                        color: FRUIT_TYPES[food.type].color
+                        x: head.x * CELL_SIZE + CELL_SIZE / 2,
+                        y: head.y * CELL_SIZE + CELL_SIZE / 2,
+                        vx: (Math.random() - 0.5) * 8,
+                        vy: (Math.random() - 0.5) * 8,
+                        life: 40,
+                        color: FRUITS[food.type].color
                     });
                 }
                 
-                // Appliquer l'effet du fruit
-                game.score += FRUIT_TYPES[food.type].points;
+                game.score += FRUITS[food.type].points;
                 
                 switch (food.type) {
                     case 'GHOST':
-                        game.ghostTimer = 180;
+                        game.ghostTimer = 200;
                         break;
                     case 'TELEPORT':
-                        game.teleportCharges += 3;
+                        game.teleportCharges += 2;
                         break;
                     case 'INVINCIBLE':
-                        game.invincibleTimer = 300;
+                        game.invincibleTimer = 350;
                         break;
                     case 'SHRINK':
-                        for (let i = 0; i < 3 && game.snake.length > 1; i++) {
+                        for (let i = 0; i < 4 && game.snake.length > 1; i++) {
                             game.snake.pop();
                         }
                         break;
                 }
                 
-                game.level = Math.floor(game.score / 15) + 1;
+                game.level = Math.floor(game.score / 20) + 1;
+                
+                if (game.score > game.highScore) {
+                    game.highScore = game.score;
+                    localStorage.setItem('snakeHighScore', game.highScore);
+                }
+                
                 spawnFood();
             } else {
                 game.snake.pop();
             }
             
-            // Décrémenter les timers
             if (game.ghostTimer > 0) game.ghostTimer--;
             if (game.invincibleTimer > 0) game.invincibleTimer--;
+            
+            updateUI();
         }
         
-        function teleport() {
-            if (game.teleportCharges > 0) {
-                let newPos;
-                for (let i = 0; i < 100; i++) {
-                    newPos = {
-                        x: Math.floor(Math.random() * GRID_WIDTH),
-                        y: Math.floor(Math.random() * GRID_HEIGHT)
-                    };
-                    
-                    let occupied = game.snake.some(segment => segment.x === newPos.x && segment.y === newPos.y);
-                    if (!occupied) {
-                        game.snake[0] = newPos;
-                        game.teleportCharges--;
-                        break;
+        function useTeleport() {
+            if (game.teleportCharges > 0 && game.running && !game.paused) {
+                const occupied = new Set(game.snake.map(s => `${s.x},${s.y}`));
+                const free = [];
+                
+                for (let x = 0; x < GRID_WIDTH; x++) {
+                    for (let y = 0; y < GRID_HEIGHT; y++) {
+                        if (!occupied.has(`${x},${y}`)) free.push({x, y});
                     }
                 }
+                
+                if (free.length > 0) {
+                    const newPos = free[Math.floor(Math.random() * free.length)];
+                    game.snake[0] = newPos;
+                    game.teleportCharges--;
+                    
+                    for (let i = 0; i < 20; i++) {
+                        game.particles.push({
+                            x: newPos.x * CELL_SIZE + CELL_SIZE / 2,
+                            y: newPos.y * CELL_SIZE + CELL_SIZE / 2,
+                            vx: (Math.random() - 0.5) * 10,
+                            vy: (Math.random() - 0.5) * 10,
+                            life: 50,
+                            color: '#ff69b4'
+                        });
+                    }
+                    
+                    updateUI();
+                }
+            }
+        }
+        
+        function togglePause() {
+            if (game.running) {
+                game.paused = !game.paused;
+                document.getElementById('pauseOverlay').classList.toggle('active', game.paused);
             }
         }
         
         function updateParticles() {
-            game.particles = game.particles.filter(particle => {
-                particle.x += particle.vx;
-                particle.y += particle.vy;
-                particle.life--;
-                return particle.life > 0;
+            game.particles = game.particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.life--;
+                return p.life > 0;
             });
+        }
+        
+        function updateUI() {
+            document.getElementById('score').textContent = game.score;
+            document.getElementById('level').textContent = game.level;
+            document.getElementById('highScore').textContent = game.highScore;
+            
+            const ghostBadge = document.getElementById('ghostBadge');
+            const invincibleBadge = document.getElementById('invincibleBadge');
+            const teleportBadge = document.getElementById('teleportBadge');
+            const teleportBtn = document.getElementById('teleportBtn');
+            
+            ghostBadge.classList.toggle('active', game.ghostTimer > 0);
+            invincibleBadge.classList.toggle('active', game.invincibleTimer > 0);
+            
+            teleportBadge.textContent = `🌀 x${game.teleportCharges}`;
+            teleportBtn.disabled = game.teleportCharges === 0;
+            teleportBtn.textContent = `🌀 ${game.teleportCharges}`;
         }
         
         function draw() {
-            // Fond
-            ctx.fillStyle = game.nightMode ? '#ffffff' : '#000000';
+            ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             
-            // Particules
-            game.particles.forEach(particle => {
-                ctx.fillStyle = particle.color;
-                ctx.globalAlpha = particle.life / 30;
-                ctx.fillRect(particle.x - 2, particle.y - 2, 4, 4);
-                ctx.globalAlpha = 1;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < GRID_WIDTH; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * CELL_SIZE, 0);
+                ctx.lineTo(i * CELL_SIZE, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < GRID_HEIGHT; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, i * CELL_SIZE);
+                ctx.lineTo(canvas.width, i * CELL_SIZE);
+                ctx.stroke();
+            }
+            
+            game.particles.forEach(p => {
+                ctx.globalAlpha = p.life / 40;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            
+            game.food.forEach(f => {
+                const pulse = 1 + 0.15 * Math.sin(Date.now() * 0.008);
+                const size = CELL_SIZE * pulse;
+                const offset = (CELL_SIZE - size) / 2;
+                
+                ctx.fillStyle = FRUITS[f.type].color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = FRUITS[f.type].color;
+                ctx.fillRect(f.x * CELL_SIZE + offset, f.y * CELL_SIZE + offset, size, size);
+                ctx.shadowBlur = 0;
             });
             
-            // Snake
-            game.snake.forEach((segment, index) => {
+            game.snake.forEach((s, i) => {
                 let color = '#00ff00';
+                let alpha = 1;
+                
                 if (game.ghostTimer > 0) {
-                    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(Date.now() * 0.01);
+                    alpha = 0.4 + 0.3 * Math.sin(Date.now() * 0.03);
                 } else if (game.invincibleTimer > 0) {
-                    color = `hsl(${Date.now() * 0.1 % 360}, 100%, 50%)`;
+                    const hue = (Date.now() * 0.3 + i * 10) % 360;
+                    color = `hsl(${hue}, 100%, 50%)`;
                 }
                 
-                if (game.nightMode) {
-                    color = index === 0 ? '#ff0000' : '#800000';
-                }
-                
+                ctx.globalAlpha = alpha;
                 ctx.fillStyle = color;
-                ctx.fillRect(segment.x * CELL_SIZE, segment.y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
                 
-                if (index === 0) {
-                    // Yeux
-                    ctx.fillStyle = game.nightMode ? '#ffffff' : '#000000';
-                    ctx.fillRect(segment.x * CELL_SIZE + 5, segment.y * CELL_SIZE + 5, 3, 3);
-                    ctx.fillRect(segment.x * CELL_SIZE + 12, segment.y * CELL_SIZE + 5, 3, 3);
+                const gradient = ctx.createRadialGradient(
+                    s.x * CELL_SIZE + CELL_SIZE/2, s.y * CELL_SIZE + CELL_SIZE/2, 0,
+                    s.x * CELL_SIZE + CELL_SIZE/2, s.y * CELL_SIZE + CELL_SIZE/2, CELL_SIZE
+                );
+                gradient.addColorStop(0, color);
+                gradient.addColorStop(1, `${color}88`);
+                ctx.fillStyle = gradient;
+                
+                ctx.fillRect(s.x * CELL_SIZE + 1, s.y * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+                
+                if (i === 0) {
+                    ctx.fillStyle = '#ffffff';
+                    const eyeSize = 3;
+                    ctx.fillRect(s.x * CELL_SIZE + 4, s.y * CELL_SIZE + 4, eyeSize, eyeSize);
+                    ctx.fillRect(s.x * CELL_SIZE + CELL_SIZE - 7, s.y * CELL_SIZE + 4, eyeSize, eyeSize);
                 }
                 
                 ctx.globalAlpha = 1;
             });
-            
-            // Nourriture
-            game.food.forEach(food => {
-                let color = FRUIT_TYPES[food.type].color;
-                if (game.nightMode) {
-                    // Inverser les couleurs en mode nuit
-                    let r = 255 - parseInt(color.substr(1, 2), 16);
-                    let g = 255 - parseInt(color.substr(3, 2), 16);
-                    let b = 255 - parseInt(color.substr(5, 2), 16);
-                    color = `rgb(${r}, ${g}, ${b})`;
-                }
-                
-                ctx.fillStyle = color;
-                
-                // Effet de pulsation pour les power-ups
-                if (food.type !== 'NORMAL') {
-                    let pulse = 1 + 0.2 * Math.sin(Date.now() * 0.01);
-                    let size = CELL_SIZE * pulse;
-                    let offset = (CELL_SIZE - size) / 2;
-                    ctx.fillRect(food.x * CELL_SIZE + offset, food.y * CELL_SIZE + offset, size, size);
-                } else {
-                    ctx.fillRect(food.x * CELL_SIZE, food.y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-                }
-            });
-            
-            // Interface
-            document.getElementById('score').textContent = `Score: ${game.score}`;
-            document.getElementById('level').textContent = `Niveau: ${game.level}`;
         }
         
         function gameOver() {
-            game.gameRunning = false;
-            alert(`Game Over! Score final: ${game.score}`);
-        }
-        
-        function togglePause() {
-            if (game.gameRunning) {
-                game.paused = !game.paused;
-            }
-        }
-        
-        function toggleNightMode() {
-            game.nightMode = !game.nightMode;
+            game.running = false;
+            game.sprinting = false;
+            sprintBtn.classList.remove('active');
+            
+            setTimeout(() => {
+                const emoji = game.score > game.highScore / 2 ? '🎉' : '😢';
+                alert(`${emoji} Game Over!\n\n🏆 Score: ${game.score}\n⭐ Niveau: ${game.level}\n🥇 Meilleur: ${game.highScore}\n\nAppuyez sur "Jouer" pour recommencer!`);
+            }, 100);
         }
         
         function gameLoop() {
-            if (!game.gameRunning) return;
+            if (!game.running) return;
             
-            moveSnake();
-            updateParticles();
+            if (!game.paused) {
+                moveSnake();
+                updateParticles();
+            }
+            
             draw();
             
-            let speed = game.sprinting ? 150 : 200;
+            const speed = game.sprinting ? 100 : 180;
             setTimeout(gameLoop, speed);
         }
         
-        // Contrôles clavier
-        document.addEventListener('keydown', (e) => {
-            if (!game.gameRunning) return;
-            
-            switch(e.key) {
-                case 'ArrowUp':
-                    if (game.direction.y !== 1) game.direction = {x: 0, y: -1};
-                    break;
-                case 'ArrowDown':
-                    if (game.direction.y !== -1) game.direction = {x: 0, y: 1};
-                    break;
-                case 'ArrowLeft':
-                    if (game.direction.x !== 1) game.direction = {x: -1, y: 0};
-                    break;
-                case 'ArrowRight':
-                    if (game.direction.x !== -1) game.direction = {x: 1, y: 0};
-                    break;
-                case ' ':
-                    game.sprinting = true;
-                    e.preventDefault();
-                    break;
-                case 't':
-                case 'T':
-                    teleport();
-                    break;
-                case 'p':
-                case 'P':
-                    togglePause();
-                    break;
-                case 'n':
-                case 'N':
-                    toggleNightMode();
-                    break;
+        // Empêcher le zoom
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
             }
-        });
+            lastTouchEnd = now;
+        }, false);
         
-        document.addEventListener('keyup', (e) => {
-            if (e.key === ' ') {
-                game.sprinting = false;
-            }
-        });
-        
-        // Démarrer le jeu automatiquement
-        startGame();
+        // Afficher l'interface initiale
+        updateUI();
     </script>
 </body>
 </html>
